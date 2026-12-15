@@ -54,7 +54,7 @@ export function cardShapes(game, paperKey) {
   const paper = PAPERS[paperKey], x = MARGIN, out = [...scaleBar(x, MARGIN)];
   out[0] = { ...out[0], text: 'rockdice numbers card: write these on blank dice, one friend per die.' };
   let y = MARGIN + 22;
-  const say = (text, size = 3.6, weight = 400) => { out.push({ t: 'text', x, y, text, size, anchor: 'start', fill: '#111', weight, fit: paper.w - 2 * MARGIN }); y += size * 1.6; };
+  const say = (text, size = 3.2, weight = 400) => { out.push({ t: 'text', x, y, text, size, anchor: 'start', fill: '#111', weight }); y += size * 1.7; };
   say('How to play', 4.4, 700);
   say('Two friends each roll their own die. The higher number wins. The same number is a tie: nobody wins, roll again.');
   say('Around the circle, every friend beats the next one more often than not (row "beats" below).');
@@ -72,7 +72,7 @@ export function cardShapes(game, paperKey) {
       out.push({ t: 'line', x1: cx - 5.5, y1: y + 2, x2: cx + 5.5, y2: y + 2, kind: 'cut', colour: f.colour });
       out.push({ t: 'text', x: cx, y: y, text: String(v), size: 5, fill: '#111', weight: 700, underline: UNDERLINE.has(v) });
     });
-    out.push({ t: 'text', x: x + 56 + 6 * 13, y: y - 0.8, text: `beats ${next} ${e.one.w}/36`, size: 3.2, anchor: 'start', fill: '#333', fit: paper.w - MARGIN - (x + 56 + 6 * 13) });
+    out.push({ t: 'text', x: x + 56 + 6 * 13, y: y - 0.8, text: `beats ${next} in ${e.one.w} of 36`, size: 3.2, anchor: 'start', fill: '#333', fit: paper.w - MARGIN - (x + 56 + 6 * 13) });
     y += 13;
   });
   y += 2;
@@ -109,9 +109,9 @@ export function drawRing(svg, game, view, { W = 360, H = 330, R = 118, font = 13
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; // the arrow bows outward from the centre
     const ox = (x1 + x2) / 2 - cx, oy = (y1 + y2) / 2 - cy, ol = Math.hypot(ox, oy) || 1, qx = mx + (ox / ol) * bend, qy = my + (oy / ol) * bend;
     svg.append(el('path', { d: `M${x1 + ux * r},${y1 + uy * r} Q${qx},${qy} ${x2 - ux * r},${y2 - uy * r}`, fill: 'none', stroke: '#17212b', 'stroke-width': 1.6, 'marker-end': 'url(#ah)' }));
-    const lx = (x1 + x2) / 4 + qx / 2 + (ox / ol) * 14, ly = (y1 + y2) / 4 + qy / 2 + (oy / ol) * 14;
+    const lx = (x1 + x2) / 4 + qx / 2 + (ox / ol) * (n > 5 ? 20 : 14), ly = (y1 + y2) / 4 + qy / 2 + (oy / ol) * (n > 5 ? 20 : 14);
     const f = frac(c.w, c.of);
-    svg.append(el('text', { x: lx, y: ly + 4, 'text-anchor': 'middle', 'font-size': font - 1, 'font-weight': 700, fill: '#17212b' }, f.str));
+    svg.append(el('text', { x: lx, y: ly + 4, 'text-anchor': 'middle', 'font-size': font - 1, 'font-weight': 700, fill: '#17212b', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, f.str));
   });
   game.friends.forEach((f, i) => {
     const [x, y] = pos(i);

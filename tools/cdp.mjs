@@ -46,8 +46,17 @@ export async function launch() {
     logs, send,
     async size(width, height, mobile = false) { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile }); },
     async go(url) {
-      const loaded = new Promise(r => { const l = m => { if (m.method === 'Page.loadEventFired') { listeners.splice(listeners.indexOf(l), 1); r(); } }; listeners.push(l); });
-      await send('Page.navigate', { url }); await loaded;
+      let l;
+      const loaded = new Promise((res, rej) => {
+        l = m => { if (m.method === 'Page.loadEventFired') res(); };
+        listeners.push(l); setTimeout(() => rej(new Error('no load event for ' + url)), 20000);
+      });
+      try {
+        const r = await send('Page.navigate', { url });
+        if (r.errorText) throw new Error(r.errorText + ' ' + url);
+        if (r.loaderId) await loaded; // a same-document (hash-only) navigation has no loader and fires no load event
+        else await new Promise(r => setTimeout(r, 200));
+      } finally { listeners.splice(listeners.indexOf(l), 1); loaded.catch(() => {}); }
     },
     async eval(expr) {
       const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });

@@ -1,5 +1,10 @@
 // Paper-die bias proxy (from the kill-test's an.py): every face's chance is scaled by a factor in [1-eps, 1+eps]
 // and the die renormalised. Used by build-sets.mjs (a flips set ships only if it survives every trial) and test/bias.mjs.
+// A set's identity up to who sits where: each die's faces sorted, the circle turned to its smallest rotation.
+export const canon = dice => {
+  const d = dice.map(x => [...x].sort((a, b) => a - b).join(' '));
+  return d.map((_, k) => [...d.slice(k), ...d.slice(0, k)].join('|')).sort()[0];
+};
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 const norm = w => { const t = w.reduce((a, b) => a + b, 0); return w.map(x => x / t); };
 export const randomWeights = (r, eps) => norm(Array.from({ length: 6 }, () => 1 + eps * (2 * r() - 1)));

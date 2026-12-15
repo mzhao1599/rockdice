@@ -4,7 +4,7 @@
 // usage: node tools/search/build-sets.mjs <raw.txt> [kill-test dir]   (writes sets.js next to index.html)
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { checkSet } from '../../core.js';
-import { trials } from './bias.mjs';
+import { trials, canon } from './bias.mjs';
 
 const PER = 6, root = new URL('../../', import.meta.url).pathname;
 const found = { strongest: {}, flips: {} }, add = (mode, n, dice, from) => (found[mode][n] ||= []).push({ dice, from });
@@ -19,10 +19,6 @@ if (kill) for (let n = 3; n <= 8; n++) for (const [r, mode] of [[0, 'strongest']
   const f = `${kill}/sol_${n}_${r}.txt`;
   if (existsSync(f)) add(mode, n, readFileSync(f, 'utf8').split('\n').slice(1).filter(l => l.trim()).slice(0, n).map(l => l.trim().split(/\s+/).map(v => +v + 1)), `kill-test sol_${n}_${r}`);
 }
-const canon = dice => {
-  const d = dice.map(x => [...x].sort((a, b) => a - b).join(' '));
-  return d.map((_, k) => [...d.slice(k), ...d.slice(0, k)].join('|')).sort()[0];
-};
 const SETS = { strongest: {}, flips: {} }, log = [];
 for (const mode of ['strongest', 'flips']) for (let n = 3; n <= 8; n++) {
   const seen = new Set(), keep = [];

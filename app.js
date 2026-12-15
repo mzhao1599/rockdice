@@ -1,8 +1,8 @@
 // The page: names -> a checked dice set -> circle, odds table, duel, print. State lives in the #fragment.
-import { splitNames, checkNames, makeGame, encodeHash, decodeHash, frac, one, two, FLIP_MARGIN } from './core.js';
+import { splitNames, checkNames, makeGame, encodeHash, decodeHash, frac, one, two, FLIP_MARGIN, UNDERLINE } from './core.js';
 import { drawRing, netPages, cardShapes, fillPrint, pageSVG, drawShapes, el } from './draw.js';
 import { netShapes, NET_BOX } from './net.js';
-import { roll, duel } from './duel.js';
+import { roll, duel, settle } from './duel.js';
 import { SITE_URL } from './config.js';
 
 const $ = id => document.getElementById(id);
@@ -14,6 +14,8 @@ window.rockdice = S;
 const say = (text, err = false) => { $('status').textContent = text; $('status').className = err ? 'err' : ''; };
 const pct = f => `${f.str} (${f.pct}%)`;
 const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
+const diceEach = () => (S.view === 'two' ? 2 : 1);
+const odds = (a, b) => (S.view === 'two' ? two(a, b) : one(a, b)); // a's wins/losses/ties against b in the current view
 
 // Load a group; the set is checked with exact fractions first and never shown if it fails.
 function load(names, mode, variant, { writeHash = true } = {}) {
@@ -73,7 +75,7 @@ function renderMatrix() {
     g.friends.forEach((h, j) => {
       const td = document.createElement('td');
       if (i === j) { td.className = 'self'; td.textContent = '–'; } else {
-        const c = two_ ? two(f.faces, h.faces) : one(f.faces, h.faces), p = frac(c.w, c.of);
+        const c = odds(f.faces, h.faces), p = frac(c.w, c.of);
         const circle = two_ ? j === (i + n - 1) % n : j === (i + 1) % n;
         td.className = (c.w > c.l ? 'win' : c.w < c.l ? 'lose' : '') + (circle ? ' circle' : '');
         td.title = `${f.name} vs ${h.name}, ${two_ ? 'two dice each' : 'one die'}: wins ${frac(c.w, c.of).str}, loses ${frac(c.l, c.of).str}, ties ${frac(c.t, c.of).str}`;
@@ -90,12 +92,12 @@ function renderMatrix() {
 // Duel: two friends, roll many times, watch the tally settle on the exact odds.
 function dieEl(v, colour, spin) {
   const d = document.createElement('div'), s = document.createElement('span');
-  d.className = 'die' + ([6, 9, 16, 18, 19].includes(v) ? ' u' : '') + (spin ? ' spin' : ''); d.style.borderColor = colour;
+  d.className = 'die' + (UNDERLINE.has(v) ? ' u' : '') + (spin ? ' spin' : ''); d.style.borderColor = colour;
   s.textContent = v === null ? '?' : v; d.append(s);
   return d;
 }
 function showRoll(ra, rb, spin = false) {
-  const g = S.game, A = g.friends[S.a], B = g.friends[S.b], count = S.view === 'two' ? 2 : 1;
+  const g = S.game, A = g.friends[S.a], B = g.friends[S.b], count = diceEach();
   $('diceA').replaceChildren(...(ra ? ra.faces : Array(count).fill(null)).map(v => dieEl(v, A.colour, spin)));
   $('diceB').replaceChildren(...(rb ? rb.faces : Array(count).fill(null)).map(v => dieEl(v, B.colour, spin)));
   $('sumA').textContent = ra && count === 2 ? `= ${ra.total}` : '';
@@ -113,7 +115,7 @@ function renderDuel() {
 }
 function renderTally() {
   const g = S.game, A = g.friends[S.a], B = g.friends[S.b], two_ = S.view === 'two';
-  const c = two_ ? two(A.faces, B.faces) : one(A.faces, B.faces), t = S.tally || { a: 0, b: 0, tie: 0 }, N = t.a + t.b + t.tie;
+  const c = odds(A.faces, B.faces), t = S.tally || { a: 0, b: 0, tie: 0 }, N = t.a + t.b + t.tie;
   $('tA').style.background = A.colour; $('tB').style.background = B.colour;
   $('tA').style.width = `${N ? (100 * t.a) / N : 0}%`; $('tT').style.width = `${N ? (100 * t.tie) / N : 0}%`; $('tB').style.width = `${N ? (100 * t.b) / N : 0}%`;
   $('mark').style.left = `${(100 * c.w) / c.of}%`;
@@ -122,27 +124,19 @@ function renderTally() {
 }
 function rollMany(k) {
   if (S.busy) return;
-  const g = S.game, A = g.friends[S.a].faces, B = g.friends[S.b].faces, count = S.view === 'two' ? 2 : 1;
+  const g = S.game, A = g.friends[S.a].faces, B = g.friends[S.b].faces, count = diceEach();
   S.tally ||= { a: 0, b: 0, tie: 0 };
   S.busy = true;
+  // one roll: 12 frames of spinning faces, then the scored roll; many: ~40 frames, each scoring a batch and showing its last roll
   const frames = k === 1 ? 12 : 40, per = Math.ceil(k / frames);
+  const play = () => { const ra = roll(A, count), rb = roll(B, count); settle(ra, rb, S.tally); showRoll(ra, rb); renderTally(); };
   let done = 0, f = 0;
   const step = () => {
     f++;
-    if (k === 1) { showRoll(roll(A, count), roll(B, count), true); }
-    else {
-      const m = Math.min(per, k - done);
-      duel(A, B, count, m - 1, S.tally);
-      const ra = roll(A, count), rb = roll(B, count);
-      if (ra.total > rb.total) S.tally.a++; else if (ra.total < rb.total) S.tally.b++; else S.tally.tie++;
-      done += m; showRoll(ra, rb); renderTally();
-    }
-    if ((k === 1 && f < frames) || (k > 1 && done < k)) return requestAnimationFrame(step);
-    if (k === 1) {
-      const ra = roll(A, count), rb = roll(B, count);
-      if (ra.total > rb.total) S.tally.a++; else if (ra.total < rb.total) S.tally.b++; else S.tally.tie++;
-      showRoll(ra, rb); renderTally();
-    }
+    if (k === 1 && f < frames) { showRoll(roll(A, count), roll(B, count), true); return requestAnimationFrame(step); }
+    const m = k === 1 ? 1 : Math.min(per, k - done);
+    duel(A, B, count, m - 1, S.tally); play(); done += m;
+    if (done < k) return requestAnimationFrame(step);
     S.busy = false;
   };
   requestAnimationFrame(step);
@@ -226,7 +220,7 @@ function init() {
   $('roll1000').onclick = () => rollMany(1000);
   $('reset').onclick = () => { S.tally = null; renderTally(); showRoll(null, null); };
   $('tourney').onclick = () => {
-    const g = S.game, count = S.view === 'two' ? 2 : 1;
+    const g = S.game, count = diceEach();
     S.tour = g.check.edges.map(e => duel(g.friends[e.i].faces, g.friends[e.j].faces, count, 100));
     renderEdges();
   };

@@ -5,10 +5,10 @@
 import { SETS } from '../sets.js';
 import { checkSet, makeGame } from '../core.js';
 import { ok, note, done } from './lib.mjs';
+import { canon } from '../tools/search/bias.mjs';
 
 const cmp = (A, B) => { let w = 0, l = 0; for (const x of A) for (const y of B) { if (x > y) w++; if (x < y) l++; } return [w, l]; };
 const totals = d => d.flatMap(x => d.map(y => x + y));
-const canon = dice => { const d = dice.map(x => [...x].sort((a, b) => a - b).join(' ')); return d.map((_, k) => [...d.slice(k), ...d.slice(0, k)].join('|')).sort()[0]; };
 const summary = {};
 for (const mode of ['strongest', 'flips']) for (let n = 3; n <= 8; n++) {
   const list = SETS[mode][n] || [];

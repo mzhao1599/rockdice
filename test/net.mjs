@@ -25,9 +25,9 @@ ok(squares.every((Q, i) => squares.every((R, j) => i === j || !overlap(Q, R))), 
 
 const game = makeGame(['Ava', 'Ben', 'Cleo', 'Dev', 'Eli', 'Fay', 'Gus', 'Hana'], 'flips', 0);
 for (const fr of game.friends) {
-  const sh = netShapes(fr, 0, 0), faces = sh.filter(s => s.t === 'poly' && s.kind === 'face'), nums = sh.filter(s => s.t === 'text' && s.size === 9.5);
+  const sh = netShapes(fr, 0, 0), faces = sh.filter(s => s.t === 'poly' && s.kind === 'face'), nums = sh.filter(s => s.role === 'num');
   ok(faces.length === 6 && nums.map(s => +s.text).join() === fr.faces.join(), `${fr.name}: 6 faces carry ${fr.faces.join(' ')} in order`);
-  ok(sh.filter(s => s.t === 'text' && s.text === fr.name).length === 6, `${fr.name}: name on every face`);
+  ok(sh.filter(s => s.role === 'name' && s.text === fr.name).length === 6, `${fr.name}: name on every face`);
   ok(sh.filter(s => s.t === 'line' && s.kind === 'cut').length === 14 && sh.filter(s => s.t === 'line' && s.kind === 'fold').length === 5, `${fr.name}: 14 cut lines, 5 fold lines`);
   ok(nums.every(s => s.underline === [6, 9, 16, 18, 19].includes(+s.text)), `${fr.name}: 6/9/16/18/19 underlined, others not`);
 }

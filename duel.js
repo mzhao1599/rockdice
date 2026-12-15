@@ -8,11 +8,12 @@ export function roll(die, count) {
   const faces = Array.from({ length: count }, () => die[face()]);
   return { faces, total: faces.reduce((a, b) => a + b, 0) };
 }
-// k duels of a against b; tally { a, b, tie }.
+// Score one duel into a tally { a, b, tie } (ties count for neither side).
+export function settle(ra, rb, tally) {
+  if (ra.total > rb.total) tally.a++; else if (ra.total < rb.total) tally.b++; else tally.tie++;
+}
+// k duels of a against b.
 export function duel(a, b, count, k, tally = { a: 0, b: 0, tie: 0 }) {
-  for (let i = 0; i < k; i++) {
-    const x = roll(a, count).total, y = roll(b, count).total;
-    if (x > y) tally.a++; else if (x < y) tally.b++; else tally.tie++;
-  }
+  for (let i = 0; i < k; i++) settle(roll(a, count), roll(b, count), tally);
   return tally;
 }

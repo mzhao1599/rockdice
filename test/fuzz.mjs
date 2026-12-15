@@ -47,7 +47,7 @@ for (let k = 0; k < 300; k++) {
     ok(!back.error && back.names.join('\n') === N.join('\n') && back.mode === mode && back.variant === g.variant, `#${k} ${mode}: share link round-trips ${JSON.stringify(back)}`);
     const g2 = makeGame(back.names, back.mode, back.variant);
     ok(g2.friends.every((f, i) => f.faces === g.friends[i].faces), `#${k} ${mode}: link gives the same dice`);
-    ok(g.friends.every(f => netShapes(f, 0, 0).filter(s => s.t === 'text' && s.size === 2.6 && s.text === f.name).length === 6), `#${k} ${mode}: each name drawn verbatim on its net ${JSON.stringify(g.friends.map(f => [f.name, f.faces]))}`);
+    ok(g.friends.every(f => netShapes(f, 0, 0).filter(s => s.t === 'text' && s.role === 'name' && s.text === f.name).length === 6), `#${k} ${mode}: each name drawn verbatim on its net ${JSON.stringify(g.friends.map(f => [f.name, f.faces]))}`);
   }
 }
 ok(accepted >= 60 && refused >= 60, `both outcomes exercised: ${accepted} accepted, ${refused} refused`);

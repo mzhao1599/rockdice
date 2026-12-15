@@ -68,13 +68,13 @@ export function netShapes(friend, ox, oy) {
   for (const t of TABS) {
     const pts = tabPoly(t.k, t.side).map(P), c = pts.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
     out.push({ t: 'poly', kind: 'tab', pts, colour: friend.colour });
-    out.push({ t: 'text', x: c[0], y: c[1] + 0.8, text: 'glue', size: 2.2, fill: '#777', rotate: { T: 0, B: 0, L: -90, R: 90 }[t.side] });
+    out.push({ t: 'text', x: c[0], y: c[1] + 0.8, role: 'glue', text: 'glue', size: 2.2, fill: '#777', rotate: { T: 0, B: 0, L: -90, R: 90 }[t.side] });
   }
   CELLS.forEach(([x, y], k) => {
     const [X, Y] = P([x * S, y * S]), v = friend.faces[k];
     out.push({ t: 'poly', kind: 'face', pts: [[X, Y], [X + S, Y], [X + S, Y + S], [X, Y + S]], colour: friend.colour });
-    out.push({ t: 'text', x: X + S / 2, y: Y + S * 0.6, text: String(v), size: 9.5, weight: 700, fill: '#111', underline: UNDERLINE.has(v) });
-    out.push({ t: 'text', x: X + S / 2, y: Y + S - 2, text: friend.name, size: 2.6, fill: friend.colour, weight: 600, fit: S - 3 });
+    out.push({ t: 'text', x: X + S / 2, y: Y + S * 0.6, role: 'num', text: String(v), size: 9.5, weight: 700, fill: '#111', underline: UNDERLINE.has(v) });
+    out.push({ t: 'text', x: X + S / 2, y: Y + S - 2, role: 'name', text: friend.name, size: 2.6, fill: friend.colour, weight: 600, fit: S - 3 });
   });
   const at = new Set(CELLS.map(([x, y]) => `${x},${y}`));
   CELLS.forEach(([x, y], k) => {

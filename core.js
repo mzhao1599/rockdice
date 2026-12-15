@@ -48,10 +48,10 @@ export function checkSet(dice, mode) {
       if (e.one.w < FLIP_ONE || e.one.w <= e.one.l) why.push(`edge ${e.i}: ${e.one.w}/36 one die`);
       if (e.two.w - e.two.l < FLIP_MARGIN) why.push(`edge ${e.i}: reversal margin ${e.two.w - e.two.l}/1296`);
     }
-    if (mode !== 'strongest' && mode !== 'flips') why.push(`mode ${mode}`);
   }
+  if (!MODES.includes(mode)) why.push(`mode ${mode}`);
   const minOne = Math.min(...edges.map(e => e.one.w));
-  return { ok: why.length === 0, why, edges, minOne: frac(minOne, 36), minTwo: frac(Math.min(...edges.map(e => e.two.w)), 1296) };
+  return { ok: why.length === 0, why, edges, minOne: frac(minOne, 36) };
 }
 
 // Names: split on commas, semicolons or new lines; NFC; control and invisible format characters removed; inner

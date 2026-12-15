@@ -65,3 +65,14 @@ export async function launch() {
   };
   return page;
 }
+
+// Start tools/serve.py on a port (8800-8899 by default rule) and wait until it answers; returns { url, stop }.
+export async function serve(dir, port, prod = false) {
+  const py = spawn('python3', [new URL('./serve.py', import.meta.url).pathname, String(port), dir, ...(prod ? ['--prod'] : [])], { stdio: 'ignore' });
+  const url = `http://127.0.0.1:${port}/`;
+  for (let t = 0; t < 100; t++) {
+    try { if ((await fetch(url)).ok) return { url, stop: () => py.kill() }; } catch {}
+    await new Promise(r => setTimeout(r, 100));
+  }
+  py.kill(); throw new Error(`server on ${port} did not start`);
+}

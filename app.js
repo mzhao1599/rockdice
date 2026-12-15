@@ -162,14 +162,14 @@ function doPrint(sheet) {
 function showOg() {
   const names = ['Ava', 'Ben', 'Cleo', 'Dev', 'Eli'], g = makeGame(names, 'strongest', 0), box = document.createElement('div');
   box.id = 'og';
-  box.innerHTML = '<div style="position:absolute;left:60px;top:70px;width:560px;font-family:system-ui,sans-serif;color:#17212b">'
+  box.innerHTML = '<div style="position:absolute;left:60px;top:40px;width:560px;font-family:system-ui,sans-serif;color:#17212b">'
     + '<div style="font-size:92px;font-weight:800;letter-spacing:-2px">rock<span style="color:#b03a2e">dice</span></div>'
     + '<div style="font-size:40px;font-weight:700;line-height:1.15;margin-top:14px">A paper die for each friend. Every die beats the next one.</div>'
-    + '<div style="font-size:26px;color:#56636f;margin-top:18px;line-height:1.3">Exact odds (2/3 here). Roll two dice each and the circle turns around.</div>'
-    + `<div style="font-size:24px;color:#56636f;margin-top:26px">${SITE_URL}</div></div>`;
+    + '<div style="font-size:26px;color:#56636f;margin-top:18px;line-height:1.3">Exact odds, shown as fractions. Flips mode: two dice each turns the circle around.</div></div>'
+    + `<div style="position:absolute;left:620px;top:560px;width:560px;text-align:center;font:600 26px system-ui,sans-serif;color:#56636f">${SITE_URL}</div>`;
   const ring = el('svg', { viewBox: '0 0 360 330', width: 560, height: 513, style: 'position:absolute;left:620px;top:20px' });
   drawRing(ring, g, 'one', { font: 14 });
-  const w = NET_BOX[2] - NET_BOX[0], h = NET_BOX[3] - NET_BOX[1], net = el('svg', { viewBox: `-1 -1 ${w + 2} ${h + 2}`, width: 300, height: 300 * (h + 2) / (w + 2), style: 'position:absolute;left:60px;top:430px' });
+  const w = NET_BOX[2] - NET_BOX[0], h = NET_BOX[3] - NET_BOX[1], net = el('svg', { viewBox: `-1 -1 ${w + 2} ${h + 2}`, width: 270, height: 270 * (h + 2) / (w + 2), style: 'position:absolute;left:60px;top:408px' });
   drawShapes(net, netShapes(g.friends[0], 0, 0));
   box.append(ring, net);
   document.body.append(box);

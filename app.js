@@ -11,6 +11,8 @@ const LETTER = /^(en-(US|CA)|es-(MX|US)|fil|en-PH)/i.test(navigator.language || 
 const S = { names: [], mode: 'strongest', variant: 0, view: 'one', paper: LETTER ? 'letter' : 'a4', game: null, a: 0, b: 1, tally: null, tour: null, busy: false };
 window.rockdice = S;
 
+// The share link is built from the state, never copied from the address bar (which may hold a damaged hash or ?og).
+const shareUrl = () => location.origin + location.pathname + encodeHash(S);
 const say = (text, err = false) => { $('status').textContent = text; $('status').className = err ? 'err' : ''; };
 const pct = f => `${f.str} (${f.pct}%)`;
 const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
@@ -38,7 +40,7 @@ function render() {
   const margin = Math.min(...c.edges.map(e => e.two.w - e.two.l));
   $('modeNote').textContent = S.mode === 'strongest'
     ? `One die each: every friend beats the next one in at least ${pct(c.minOne)} of rolls, the best our search found for ${n} friends.`
-    : `One die each: every friend beats the next in at least ${pct(c.minOne)} of rolls. Two dice each (add them): the circle turns around, and the next friend wins more often than they lose by at least ${pct(frac(margin, 1296))} of rolls (we ask for ${FLIP_MARGIN}/1296).`;
+    : `One die each: every friend beats the next in at least ${pct(c.minOne)} of rolls. Two dice each (roll your die twice and add): the circle turns around, and the next friend wins more often than they lose by at least ${pct(frac(margin, 1296))} of rolls (we ask for ${FLIP_MARGIN}/1296).`;
   $('friends').replaceChildren(...g.friends.map(f => {
     const chip = document.createElement('span'), sw = document.createElement('i'), b = document.createElement('b');
     chip.className = 'chip'; sw.style.background = f.colour; b.textContent = f.faces.join(' ');
@@ -229,12 +231,14 @@ function init() {
   $('printNets').onclick = () => doPrint('nets');
   $('printCard').onclick = () => doPrint('card');
   $('copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(location.href); say('Link copied. Anyone who opens it sees these exact dice.'); }
-    catch { say(`Copy this link: ${location.href}`); }
+    const url = shareUrl();
+    try { await navigator.clipboard.writeText(url); say('Link copied. Anyone who opens it sees these exact dice.'); }
+    catch { say(`Copy this link: ${url}`); }
+    S.copied = url;
   };
   if (navigator.share) {
     $('share').hidden = false;
-    $('share').onclick = () => navigator.share({ title: 'rockdice', text: `Our dice circle: ${S.names.join(', ')}`, url: location.href }).catch(() => {});
+    $('share').onclick = () => navigator.share({ title: 'rockdice', text: `Our dice circle: ${S.names.join(', ')}`, url: shareUrl() }).catch(() => {});
   }
   addEventListener('hashchange', () => fromHash({ writeHash: false }));
   addEventListener('afterprint', () => $('printArea').replaceChildren());

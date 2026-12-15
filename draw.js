@@ -10,7 +10,10 @@ export function el(tag, attrs = {}, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
-const approxWidth = (s, size) => graphemes(s).length * size * 0.6;
+// Width guess in the label's own units (no DOM needed, so print pages and tests agree): wide scripts, emoji and
+// W/M count a full em, other capitals and digits 0.7, the rest 0.55. It errs wide, so a long name is squeezed, never spilled.
+const em = g => (/[\u1100-\uFFFF\p{Extended_Pictographic}]/u.test(g) || /^[\uD800-\uDBFF]/.test(g) ? 1 : /[WM@]/.test(g) ? 1 : /[A-Z0-9]/.test(g) ? 0.7 : 0.55);
+export const approxWidth = (s, size) => graphemes(s).reduce((w, g) => w + em(g), 0) * size;
 const STYLE = {
   tab: c => ({ fill: '#e4e7ea', stroke: c, 'stroke-width': 0.3 }),
   face: c => ({ fill: '#fff', stroke: 'none' }),
@@ -25,7 +28,7 @@ export function drawShapes(parent, shapes) {
     else if (s.t === 'text') {
       const w = approxWidth(s.text, s.size), fit = s.fit && w > s.fit;
       const t = el('text', {
-        x: s.x, y: s.y, 'font-size': s.size, 'text-anchor': s.anchor || 'middle', fill: s.fill, 'font-weight': s.weight,
+        class: s.role, x: s.x, y: s.y, 'font-size': s.size, 'text-anchor': s.anchor || 'middle', fill: s.fill, 'font-weight': s.weight,
         'font-family': 'Helvetica, Arial, sans-serif', textLength: fit ? s.fit : undefined, lengthAdjust: fit ? 'spacingAndGlyphs' : undefined,
         transform: s.rotate ? `rotate(${s.rotate} ${s.x} ${s.y - 0.8})` : undefined, direction: 'ltr', 'unicode-bidi': 'plaintext',
       }, s.text);
@@ -58,13 +61,13 @@ export function cardShapes(game, paperKey) {
   say('How to play', 4.4, 700);
   say('Two friends each roll their own die. The higher number wins. The same number is a tie: nobody wins, roll again.');
   say('Around the circle, every friend beats the next one more often than not (row "beats" below).');
-  if (game.mode === 'flips') say('Flip: roll two of your dice and add them. Now the circle runs backwards: the next friend beats you.');
+  if (game.mode === 'flips') say('Flip: roll your die twice and add the two numbers. Now the circle runs backwards: the next friend beats you.');
   y += 4;
   const n = game.friends.length;
   game.friends.forEach((f, i) => {
     const e = game.check.edges[i], next = game.friends[(i + 1) % n].name;
     out.push({ t: 'poly', kind: 'tab', pts: [[x, y - 5], [x + 5, y - 5], [x + 5, y], [x, y]], colour: f.colour });
-    out.push({ t: 'text', x: x + 7, y: y - 0.8, text: f.name, size: 4.2, anchor: 'start', fill: f.colour, weight: 700, fit: 40 });
+    out.push({ t: 'text', role: 'name', x: x + 7, y: y - 0.8, text: f.name, size: 4.2, anchor: 'start', fill: f.colour, weight: 700, fit: 40 });
     f.faces.forEach((v, k) => {
       const cx = x + 56 + k * 13;
       out.push({ t: 'poly', kind: 'face', pts: [[cx - 5.5, y - 6], [cx + 5.5, y - 6], [cx + 5.5, y + 2], [cx - 5.5, y + 2]], colour: f.colour });

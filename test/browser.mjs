@@ -96,6 +96,28 @@ try {
   await page.eval(`location.hash = '#p=Ann,Bo,Cy&m=strongest&v=1'`); await new Promise(r => setTimeout(r, 300));
   ok(await page.eval(`window.rockdice.names.join() === 'Ann,Bo,Cy' && window.rockdice.mode === 'strongest'`), 'hashchange reloads the circle');
 
+  // Copy link is built from the state: on a first visit (no fragment yet) and after a damaged link
+  const CLIP = `navigator.clipboard.writeText = async t => { window.__clip = t; }`;
+  await page.size(375, 812, true); await page.go('about:blank'); await page.go(srv.url); await ready(); await page.eval(CLIP); await click('copy');
+  await page.until('window.__clip');
+  ok(/#p=Ava,Ben,Cleo,Dev,Eli&m=strongest&v=\d+$/.test(await page.eval('window.__clip')), `first visit: copied link carries names, mode and set (${await page.eval('window.__clip')})`);
+  await page.go('about:blank'); await page.go(srv.url + '?x=1#p=%E0%A4%A,b,c'); await ready(); await page.eval(CLIP); await click('copy');
+  await page.until('window.__clip');
+  const c2 = await page.eval('window.__clip');
+  ok(!c2.includes('%E0') && !c2.includes('?x=1') && c2.includes('#p=Ava,Ben'), `after a damaged link: copied link is the circle shown (${c2})`);
+  await page.go('about:blank'); await page.go(c2); await ready();
+  ok(await page.eval('window.rockdice.names.join()') === 'Ava,Ben,Cleo,Dev,Eli', 'the copied link opens that circle');
+
+  // wide names (CJK, W) stay inside their face on the nets and inside their slot on the numbers card
+  for (const sheet of ['nets', 'card']) {
+    await page.go('about:blank');
+    await page.go(`${srv.url}?print=letter&sheet=${sheet}#p=${encodeURIComponent('李雷韩梅梅李雷韩梅梅李')},WWWWWWWWWWWWWWWW,${encodeURIComponent('👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧👩‍👩‍👧')},MMMMMMMMMMMMMMMM&m=strongest&v=0`);
+    await page.until('window.rockdice && window.rockdice.printReady');
+    const widths = await page.eval(`[...document.querySelectorAll('#printArea text.name')].map(t => t.getBBox().width)`);
+    const limit = sheet === 'nets' ? 21 : 44;
+    ok(widths.length >= 4 && Math.max(...widths) <= limit, `${sheet}: widest name ${Math.max(...widths).toFixed(1)} mm fits ${limit} mm (${widths.length} labels)`);
+  }
+
   // true-size PDFs: page size from the PDF; the 50 mm bar measured on the page rendered at 96 px per inch
   for (const [paper, wpt, hpt] of [['a4', 595.28, 841.89], ['letter', 612, 792]]) for (const sheet of ['nets', 'card']) {
     await page.size(1000, 1200); await page.go(`${srv.url}?print=${paper}&sheet=${sheet}#p=Ana,Bo,Cyd,Dee,Eve,Fin,Gil,Hal&m=flips&v=0`);

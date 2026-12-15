@@ -28,7 +28,12 @@ for (const fr of game.friends) {
   const sh = netShapes(fr, 0, 0), faces = sh.filter(s => s.t === 'poly' && s.kind === 'face'), nums = sh.filter(s => s.role === 'num');
   ok(faces.length === 6 && nums.map(s => +s.text).join() === fr.faces.join(), `${fr.name}: 6 faces carry ${fr.faces.join(' ')} in order`);
   ok(sh.filter(s => s.role === 'name' && s.text === fr.name).length === 6, `${fr.name}: name on every face`);
-  ok(sh.filter(s => s.t === 'line' && s.kind === 'cut').length === 14 && sh.filter(s => s.t === 'line' && s.kind === 'fold').length === 5, `${fr.name}: 14 cut lines, 5 fold lines`);
+  const L = sh.filter(s => s.t === 'line' && s.kind !== 'scale'), cutN = L.filter(s => s.kind === 'cut').length, foldN = L.filter(s => s.kind === 'fold').length;
+  ok(cutN === 28 && foldN === 12, `${fr.name}: 28 cut lines (7 plain edges + 3 per tab), 12 fold lines (5 inner + 7 tab hinges); got ${cutN} cut, ${foldN} fold`);
+  const sameEdge = (l, [a, b]) => [[l.x1, l.y1, l.x2, l.y2], [l.x2, l.y2, l.x1, l.y1]].some(q => Math.hypot(q[0] - a[0], q[1] - a[1]) < 1e-6 && Math.hypot(q[2] - b[0], q[3] - b[1]) < 1e-6);
+  const glue = sh.filter(s => s.t === 'poly' && s.kind === 'glue');
+  ok(glue.length === 7 && glue.every(g => { const hinge = [g.pts[3], g.pts[0]], on = L.filter(l => sameEdge(l, hinge)); return on.length === 1 && on[0].kind === 'fold'; }), `${fr.name}: every glue-tab hinge is one dashed fold line, never a cut line`);
+  ok(glue.every(g => [0, 1, 2].every(i => L.some(l => l.kind === 'cut' && sameEdge(l, [g.pts[i], g.pts[i + 1]])))), `${fr.name}: the 3 outer edges of every tab are cut lines`);
   ok(nums.every(s => s.underline === [6, 9, 16, 18, 19].includes(+s.text)), `${fr.name}: 6/9/16/18/19 underlined, others not`);
 }
 for (const key of Object.keys(PAPERS)) for (let n = 3; n <= 8; n++) {

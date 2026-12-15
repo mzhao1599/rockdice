@@ -16,6 +16,7 @@ const em = g => (/[\u1100-\uFFFF\p{Extended_Pictographic}]/u.test(g) || /^[\uD80
 export const approxWidth = (s, size) => graphemes(s).reduce((w, g) => w + em(g), 0) * size;
 const STYLE = {
   tab: c => ({ fill: '#e4e7ea', stroke: c, 'stroke-width': 0.3 }),
+  glue: () => ({ fill: '#e4e7ea', stroke: 'none' }),
   face: c => ({ fill: '#fff', stroke: 'none' }),
   cut: c => ({ stroke: c, 'stroke-width': 0.5, 'stroke-linecap': 'round' }),
   fold: () => ({ stroke: '#888', 'stroke-width': 0.3, 'stroke-dasharray': '1.5 1.2' }),
@@ -59,7 +60,7 @@ export function cardShapes(game, paperKey) {
   let y = MARGIN + 22;
   const say = (text, size = 3.2, weight = 400) => { out.push({ t: 'text', x, y, text, size, anchor: 'start', fill: '#111', weight }); y += size * 1.7; };
   say('How to play', 4.4, 700);
-  say('Two friends each roll their own die. The higher number wins. The same number is a tie: nobody wins, roll again.');
+  say('Two friends each roll their own die. The higher number wins. The same number is a tie: it counts for neither side (roll again if you want a winner).');
   say('Around the circle, every friend beats the next one more often than not (row "beats" below).');
   if (game.mode === 'flips') say('Flip: roll your die twice and add the two numbers. Now the circle runs backwards: the next friend beats you.');
   y += 4;

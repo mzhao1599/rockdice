@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://maxzhao.us/rockdice/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="rockdice: five friends in a circle, each arrow says who beats whom and how often (7/12 or 2/3), beside a printable paper die net">
+<meta property="og:image:alt" content="rockdice: five friends in a circle, each arrow says who beats whom and how often (2/3 or better), beside a printable paper die net">
 <link rel="canonical" href="https://maxzhao.us/rockdice/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c0392b'/%3E%3Ccircle cx='11' cy='11' r='3' fill='%23fff'/%3E%3Ccircle cx='21' cy='21' r='3' fill='%23fff'/%3E%3Ccircle cx='21' cy='11' r='3' fill='%23fff'/%3E%3Ccircle cx='11' cy='21' r='3' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="twitter:card" content="summary_large_image">
@@ -169,7 +169,7 @@ body.printonly #printArea { display: block; }
       <button class="go" id="printNets">Print dice nets</button>
       <button id="printCard">Print numbers card</button>
     </div>
-    <p class="note">Six dice per page, printed at true size (each face 21 mm). Check the 50 mm bar with a ruler. Cut the solid lines, fold the dashed ones, glue the grey tabs. Have blank dice? The numbers card lists every friend's six faces. Paper dice roll a little unevenly. With each face up to 3% more or less likely, the one-die circle provably still holds; the two-dice flip held in every one of 2000 computer trials per set (a model, not a real folded die).</p>
+    <p class="note">Six dice per page, printed at true size (each face 21 mm). In the print dialog, set Scale to 100% ("Actual size", not "Fit to page") and pick the paper you really have. Check the 50 mm bar with a ruler. Cut the solid lines, fold the dashed ones, glue the grey tabs. Have blank dice? The numbers card lists every friend's six faces. Paper dice roll a little unevenly. With each face up to 3% more or less likely, the one-die circle provably still holds; the two-dice flip held in every one of 2000 computer trials per set (a model, not a real folded die).</p>
     <div class="print-preview" id="preview"></div>
   </section>
 </main>
@@ -179,7 +179,7 @@ body.printonly #printArea { display: block; }
 // Versioned module URLs: bump VERSION on every deploy. Every module in MODULES loads as name.js?v=VERSION through
 // the import map, so a page never mixes files from two deploys. tools/release.mjs sets RELEASE = true in
 // dist/index.html: a release keeps every file under r/<VERSION>/, so relative imports stay inside one deploy by path.
-const VERSION = '2026-12-14.1';
+const VERSION = '2026-12-14.2';
 const RELEASE = false;
 const MODULES = ['app', 'core', 'sets', 'net', 'draw', 'duel', 'config'];
 function oops(err) {

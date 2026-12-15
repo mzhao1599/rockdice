@@ -1,5 +1,5 @@
 // The page: names -> a checked dice set -> circle, odds table, duel, print. State lives in the #fragment.
-import { splitNames, checkNames, makeGame, encodeHash, decodeHash, frac, one, two, FLIP_MARGIN, UNDERLINE } from './core.js';
+import { splitNames, checkNames, makeGame, encodeHash, decodeHash, frac, one, two, iso, FLIP_MARGIN, UNDERLINE } from './core.js';
 import { drawRing, netPages, cardShapes, fillPrint, pageSVG, drawShapes, el } from './draw.js';
 import { netShapes, NET_BOX } from './net.js';
 import { roll, duel, settle } from './duel.js';
@@ -8,25 +8,34 @@ import { SITE_URL } from './config.js';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const LETTER = /^(en-(US|CA)|es-(MX|US)|fil|en-PH)/i.test(navigator.language || '');
-const S = { names: [], mode: 'strongest', variant: 0, view: 'one', paper: LETTER ? 'letter' : 'a4', game: null, a: 0, b: 1, tally: null, tour: null, busy: false };
+const S = { names: [], mode: 'strongest', variant: 0, view: 'one', paper: LETTER ? 'letter' : 'a4', game: null, a: 0, b: 1, tally: null, tour: null, busy: false, run: 0 };
 window.rockdice = S;
 
 // The share link is built from the state, never copied from the address bar (which may hold a damaged hash or ?og).
 const shareUrl = () => location.origin + location.pathname + encodeHash(S);
-const say = (text, err = false) => { $('status').textContent = text; $('status').className = err ? 'err' : ''; };
+// While an error shows, the dice on screen are the last good group, not what is typed: printing or copying them would mislead.
+const say = (text, err = false) => {
+  $('status').textContent = text; $('status').className = err ? 'err' : '';
+  for (const id of ['printNets', 'printCard', 'copy', 'share']) $(id).disabled = err;
+};
+// A roll in progress belongs to one run. Anything that changes the duel (reset, pick, view, new group) ends the run, so
+// its pending frames stop and the buttons come back.
+const cancelRun = () => { S.run++; S.busy = false; };
 const pct = f => `${f.str} (${f.pct}%)`;
 const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
 const diceEach = () => (S.view === 'two' ? 2 : 1);
 const odds = (a, b) => (S.view === 'two' ? two(a, b) : one(a, b)); // a's wins/losses/ties against b in the current view
 
 // Load a group; the set is checked with exact fractions first and never shown if it fails.
-function load(names, mode, variant, { writeHash = true } = {}) {
+function load(names, mode, variant, { writeHash = true, keepStatus = false } = {}) {
   const game = makeGame(names, mode, variant);
   if (!game.check.ok) { say(`This dice set failed its exact check (${game.check.why[0]}), so it is not shown. Try "Other dice".`, true); console.error(game.check.why); return; }
   Object.assign(S, { names, mode, variant: game.variant, game, tour: null });
   if (mode !== 'flips') S.view = 'one';
   if (S.a >= names.length || S.b >= names.length || S.a === S.b) { S.a = 0; S.b = 1; }
-  S.tally = null;
+  S.tally = null; cancelRun();
+  if (!keepStatus) say('');
+  else for (const id of ['printNets', 'printCard', 'copy', 'share']) $(id).disabled = false; // these dice are the group on screen
   if (writeHash) history.replaceState(null, '', encodeHash(S));
   render();
 }
@@ -44,7 +53,7 @@ function render() {
   $('friends').replaceChildren(...g.friends.map(f => {
     const chip = document.createElement('span'), sw = document.createElement('i'), b = document.createElement('b');
     chip.className = 'chip'; sw.style.background = f.colour; b.textContent = f.faces.join(' ');
-    chip.append(sw, document.createTextNode(f.name), b);
+    chip.append(sw, document.createTextNode(iso(f.name)), b);
     return chip;
   }));
   drawRing($('ring'), g, S.view);
@@ -56,10 +65,10 @@ function renderEdges() {
   $('edges').replaceChildren(...g.check.edges.map((e, k) => {
     const A = g.friends[e.i].name, B = g.friends[e.j].name, li = document.createElement('li'), c = two_ ? e.two : e.one;
     const [W, L] = two_ ? [B, A] : [A, B];
-    li.append(document.createTextNode(`${W} beats ${L}${two_ ? ' with two dice each' : ''}: ${pct(frac(c.w, c.of))}. ${L} wins ${pct(frac(c.l, c.of))}, tie ${pct(frac(c.t, c.of))}.`));
+    li.append(document.createTextNode(`${iso(W)} beats ${iso(L)}${two_ ? ' with two dice each' : ''}: ${pct(frac(c.w, c.of))}. ${iso(L)} wins ${pct(frac(c.l, c.of))}, tie ${pct(frac(c.t, c.of))}.`));
     if (S.tour) {
       const t = S.tour[k], s = document.createElement('span');
-      s.className = 'seen'; s.textContent = `Played ${t.a + t.b + t.tie} times: ${W} won ${two_ ? t.b : t.a}, ${L} won ${two_ ? t.a : t.b}, ${t.tie} ties.`;
+      s.className = 'seen'; s.textContent = `Played ${t.a + t.b + t.tie} times: ${iso(W)} won ${two_ ? t.b : t.a}, ${iso(L)} won ${two_ ? t.a : t.b}, ${t.tie} ties.`;
       li.append(s);
     }
     return li;
@@ -80,7 +89,7 @@ function renderMatrix() {
         const c = odds(f.faces, h.faces), p = frac(c.w, c.of);
         const circle = two_ ? j === (i + n - 1) % n : j === (i + 1) % n;
         td.className = (c.w > c.l ? 'win' : c.w < c.l ? 'lose' : '') + (circle ? ' circle' : '');
-        td.title = `${f.name} vs ${h.name}, ${two_ ? 'two dice each' : 'one die'}: wins ${frac(c.w, c.of).str}, loses ${frac(c.l, c.of).str}, ties ${frac(c.t, c.of).str}`;
+        td.title = `${iso(f.name)} vs ${iso(h.name)}, ${two_ ? 'two dice each' : 'one die'}: wins ${frac(c.w, c.of).str}, loses ${frac(c.l, c.of).str}, ties ${frac(c.t, c.of).str}`;
         const sm = document.createElement('small'); sm.textContent = `${p.pct}%`;
         td.append(document.createTextNode(p.str), sm);
       }
@@ -121,23 +130,25 @@ function renderTally() {
   $('tA').style.background = A.colour; $('tB').style.background = B.colour;
   $('tA').style.width = `${N ? (100 * t.a) / N : 0}%`; $('tT').style.width = `${N ? (100 * t.tie) / N : 0}%`; $('tB').style.width = `${N ? (100 * t.b) / N : 0}%`;
   $('mark').style.left = `${(100 * c.w) / c.of}%`;
-  const exact = `Exact${two_ ? ' (two dice each)' : ''}: ${A.name} ${pct(frac(c.w, c.of))}, tie ${pct(frac(c.t, c.of))}, ${B.name} ${pct(frac(c.l, c.of))}.`;
-  $('duelText').textContent = N ? `After ${N} rolls: ${A.name} ${t.a} (${Math.round((100 * t.a) / N)}%), tie ${t.tie}, ${B.name} ${t.b} (${Math.round((100 * t.b) / N)}%). ${exact} The black line marks ${A.name}'s exact chance.` : `${exact} Roll to watch it happen.`;
+  const a = iso(A.name), b = iso(B.name), exact = `Exact${two_ ? ' (two dice each)' : ''}: ${a} ${pct(frac(c.w, c.of))}, tie ${pct(frac(c.t, c.of))}, ${b} ${pct(frac(c.l, c.of))}.`;
+  $('duelText').textContent = N ? `After ${N} rolls: ${a} ${t.a} (${Math.round((100 * t.a) / N)}%), tie ${t.tie}, ${b} ${t.b} (${Math.round((100 * t.b) / N)}%). ${exact} The black line marks ${a}'s exact chance.` : `${exact} Roll to watch it happen.`;
 }
 function rollMany(k) {
   if (S.busy) return;
   const g = S.game, A = g.friends[S.a].faces, B = g.friends[S.b].faces, count = diceEach();
   S.tally ||= { a: 0, b: 0, tie: 0 };
   S.busy = true;
+  const run = ++S.run, tally = S.tally;
   // one roll: 12 frames of spinning faces, then the scored roll; many: ~40 frames, each scoring a batch and showing its last roll
   const frames = k === 1 ? 12 : 40, per = Math.ceil(k / frames);
-  const play = () => { const ra = roll(A, count), rb = roll(B, count); settle(ra, rb, S.tally); showRoll(ra, rb); renderTally(); };
+  const play = () => { const ra = roll(A, count), rb = roll(B, count); settle(ra, rb, tally); showRoll(ra, rb); renderTally(); };
   let done = 0, f = 0;
   const step = () => {
+    if (run !== S.run) return; // cancelled: the new state owns the screen now
     f++;
     if (k === 1 && f < frames) { showRoll(roll(A, count), roll(B, count), true); return requestAnimationFrame(step); }
     const m = k === 1 ? 1 : Math.min(per, k - done);
-    duel(A, B, count, m - 1, S.tally); play(); done += m;
+    duel(A, B, count, m - 1, tally); play(); done += m;
     if (done < k) return requestAnimationFrame(step);
     S.busy = false;
   };
@@ -173,12 +184,12 @@ function showOg() {
   S.og = true;
 }
 
-function fromHash({ writeHash } = {}) {
+function fromHash({ writeHash, keepStatus } = {}) {
   const h = decodeHash(location.hash);
   if (h.error) { say(h.error, true); return false; }
   if (h.empty) return false;
   $('names').value = h.names.join(', ');
-  load(h.names, h.mode, h.variant, { writeHash });
+  load(h.names, h.mode, h.variant, { writeHash, keepStatus });
   return true;
 }
 
@@ -186,7 +197,7 @@ function init() {
   if (params.has('og')) return showOg();
   if (!fromHash({ writeHash: false })) {
     const r = checkNames(splitNames($('names').value));
-    load(r.names, 'strongest', undefined, { writeHash: false });
+    load(r.names, 'strongest', undefined, { writeHash: false, keepStatus: true });
   }
   const pr = params.get('print');
   if (pr === 'a4' || pr === 'letter') { // headless PDF check: the page shows only what it would print
@@ -209,18 +220,18 @@ function init() {
   $('mStrong').onclick = () => S.mode !== 'strongest' && load(S.names, 'strongest');
   $('mFlips').onclick = () => S.mode !== 'flips' && load(S.names, 'flips');
   $('other').onclick = () => load(S.names, S.mode, (S.variant + 1) % S.game.count);
-  $('vOne').onclick = () => { S.view = 'one'; S.tally = null; render(); };
-  $('vTwo').onclick = () => { S.view = 'two'; S.tally = null; render(); };
+  $('vOne').onclick = () => { S.view = 'one'; S.tally = S.tour = null; cancelRun(); render(); };
+  $('vTwo').onclick = () => { S.view = 'two'; S.tally = S.tour = null; cancelRun(); render(); };
   const pick = (which, other) => () => {
     const v = +$(which === 'a' ? 'pickA' : 'pickB').value;
     if (v === S[other]) S[other] = S[which];
-    S[which] = v; S.tally = null; renderDuel();
+    S[which] = v; S.tally = null; cancelRun(); renderDuel();
   };
   $('pickA').onchange = pick('a', 'b'); $('pickB').onchange = pick('b', 'a');
   $('roll1').onclick = () => rollMany(1);
   $('roll100').onclick = () => rollMany(100);
   $('roll1000').onclick = () => rollMany(1000);
-  $('reset').onclick = () => { S.tally = null; renderTally(); showRoll(null, null); };
+  $('reset').onclick = () => { S.tally = null; cancelRun(); renderTally(); showRoll(null, null); };
   $('tourney').onclick = () => {
     const g = S.game, count = diceEach();
     S.tour = g.check.edges.map(e => duel(g.friends[e.i].faces, g.friends[e.j].faces, count, 100));

@@ -3,7 +3,7 @@
 // Each must be either accepted (3..8 clean, distinct names that fit, a checked dice set, a share link that round-trips
 // to the same dice, every name drawn on its net as plain text) or refused with a message. Nothing may throw.
 // Then damaged share links. usage: node test/fuzz.mjs [seed]
-import { splitNames, checkNames, makeGame, encodeHash, decodeHash, graphemes, MAX_NAME, variants } from '../core.js';
+import { splitNames, checkNames, makeGame, encodeHash, decodeHash, graphemes, MAX_NAME, variants, cleanName, nameKey } from '../core.js';
 import { netShapes } from '../net.js';
 import { rng } from '../tools/search/bias.mjs';
 import { ok, note, done } from './lib.mjs';
@@ -38,8 +38,8 @@ for (let k = 0; k < 300; k++) {
   accepted++;
   const N = res.names;
   ok(N.length >= 3 && N.length <= 8, `#${k}: 3..8 names`);
-  ok(N.every(x => x && x === x.trim() && graphemes(x).length <= MAX_NAME && !/[\p{Cc}\p{Cf}]/u.test(x)), `#${k}: names clean and short: ${JSON.stringify(N)}`);
-  ok(new Set(N.map(x => x.toLocaleLowerCase())).size === N.length, `#${k}: names distinct`);
+  ok(N.every(x => x && x === x.trim() && graphemes(x).length <= MAX_NAME && cleanName(x) === x && !/[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/u.test(x)), `#${k}: names clean and short: ${JSON.stringify(N)}`);
+  ok(new Set(N.map(nameKey)).size === N.length, `#${k}: names distinct`);
   for (const mode of ['strongest', 'flips']) {
     const v = r() < 0.5 ? undefined : Math.floor(r() * 20), g = makeGame(N, mode, v);
     ok(g.check.ok && g.friends.length === N.length && g.variant < variants(mode, N.length), `#${k} ${mode}: checked set of ${N.length}`);

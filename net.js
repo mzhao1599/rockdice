@@ -62,12 +62,13 @@ export const TABS = (() => {
 export const NET_BOX = bbox([...CELLS.flatMap(([x, y]) => [[x * S, y * S], [x * S + S, y * S + S]]), ...TABS.flatMap(e => tabPoly(e.k, e.side))]);
 
 // The shapes of one friend's net, with its top-left corner (tabs included) at (ox, oy). Shapes:
-//   poly {pts, kind: 'tab'|'face'}, line {x1,y1,x2,y2, kind: 'cut'|'fold'}, text {x, y, text, size, ...}
+//   poly {pts, kind: 'glue'|'tab'|'face'}, line {x1,y1,x2,y2, kind: 'cut'|'fold'}, text {x, y, text, size, ...}
 export function netShapes(friend, ox, oy) {
   const dx = ox - NET_BOX[0], dy = oy - NET_BOX[1], P = ([x, y]) => [x + dx, y + dy], out = [];
   for (const t of TABS) {
     const pts = tabPoly(t.k, t.side).map(P), c = pts.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
-    out.push({ t: 'poly', kind: 'tab', pts, colour: friend.colour });
+    out.push({ t: 'poly', kind: 'glue', pts, colour: friend.colour }); // fill only: its hinge is a fold line, its other 3 edges are cut lines
+    for (let i = 1; i < 4; i++) out.push({ t: 'line', x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], kind: 'cut', colour: friend.colour });
     out.push({ t: 'text', x: c[0], y: c[1] + 0.8, role: 'glue', text: 'glue', size: 2.2, fill: '#777', rotate: { T: 0, B: 0, L: -90, R: 90 }[t.side] });
   }
   CELLS.forEach(([x, y], k) => {
@@ -76,13 +77,13 @@ export function netShapes(friend, ox, oy) {
     out.push({ t: 'text', x: X + S / 2, y: Y + S * 0.6, role: 'num', text: String(v), size: 9.5, weight: 700, fill: '#111', underline: UNDERLINE.has(v) });
     out.push({ t: 'text', x: X + S / 2, y: Y + S - 2, role: 'name', text: friend.name, size: 2.6, fill: friend.colour, weight: 600, fit: S - 3 });
   });
-  const at = new Set(CELLS.map(([x, y]) => `${x},${y}`));
+  const at = new Set(CELLS.map(([x, y]) => `${x},${y}`)), hinge = new Set(TABS.map(t => `${t.k}${t.side}`));
   CELLS.forEach(([x, y], k) => {
     for (const [s, [ddx, ddy]] of Object.entries(SIDES)) {
       const shared = at.has(`${x + ddx},${y + ddy}`);
       if (shared && (s === 'L' || s === 'T')) continue; // each fold line once
       const [a, b] = edgeEnds(k, s).map(P);
-      out.push({ t: 'line', x1: a[0], y1: a[1], x2: b[0], y2: b[1], kind: shared ? 'fold' : 'cut', colour: friend.colour });
+      out.push({ t: 'line', x1: a[0], y1: a[1], x2: b[0], y2: b[1], kind: shared || hinge.has(`${k}${s}`) ? 'fold' : 'cut', colour: friend.colour });
     }
   });
   return out;

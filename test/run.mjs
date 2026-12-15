@@ -1,7 +1,7 @@
 // Every test, one after another; exit 1 if any fails. usage: node test/run.mjs [--no-browser]
 import { spawnSync } from 'child_process';
 const here = new URL('.', import.meta.url).pathname;
-const list = ['sets', 'bias', 'net', 'fuzz', 'release', ...(process.argv.includes('--no-browser') ? [] : ['browser'])];
+const list = ['sets', 'bias', 'net', 'names', 'fuzz', 'release', ...(process.argv.includes('--no-browser') ? [] : ['browser'])];
 let bad = [];
 for (const t of list) {
   const t0 = Date.now(), r = spawnSync('node', [here + t + '.mjs'], { encoding: 'utf8' });

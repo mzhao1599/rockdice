@@ -70,6 +70,22 @@ try {
     await setNames('Ann, Bo');
     ok(/at least 3/.test(await txt('status')), `${w}px: two names refused`);
     ok(await page.eval('window.rockdice.game.friends.length') === 8, `${w}px: last good circle stays`);
+    ok(await page.eval(`['printNets', 'printCard', 'copy'].every(id => document.getElementById(id).disabled)`), `${w}px: Print and Copy are off while the input shows an error`);
+    await setNames('Ana, Bo, Cyd, Dee, Eve, Fin, Gil, Hal');
+    ok(await page.eval(`['printNets', 'printCard', 'copy'].every(id => !document.getElementById(id).disabled)`), `${w}px: and back on when the names are valid`);
+    // R1/R2: Reset, a new friend or a view change in the middle of a roll never leaves the buttons dead; a stale tournament is dropped
+    for (const act of ['click:reset', 'pick', 'click:vOne', 'click:mStrong']) {
+      await click('roll1000'); await new Promise(r => setTimeout(r, 40));
+      if (act === 'pick') await page.eval(`(() => { const a = document.getElementById('pickA'); a.value = 2; a.dispatchEvent(new Event('change')); })()`);
+      else await click(act.slice(6));
+      await new Promise(r => setTimeout(r, 300));
+      ok(await page.eval(`!window.rockdice.busy && !/went wrong/.test(document.getElementById('status').textContent)`), `${w}px: ${act} during a 1000-roll run leaves the page working`);
+      await click('roll100'); await page.until('window.rockdice.tally && !window.rockdice.busy', 10000);
+      ok(await page.eval('window.rockdice.tally.a + window.rockdice.tally.b + window.rockdice.tally.tie') === 100, `${w}px: after ${act}, Roll 100 times counts exactly 100`);
+      await click('mFlips');
+    }
+    await click('tourney'); await click('vTwo');
+    ok(await page.eval(`window.rockdice.tour === null && document.querySelectorAll('#edges .seen').length === 0`), `${w}px: switching view clears the tournament results`);
     // markup in a name is text
     await setNames('<img src=x>, <b>Bo</b>, Cy');
     ok(await page.eval('window.rockdice.names[0] === "<img src=x>" && ![...document.querySelectorAll("img, b")].some(e => e.tagName === "IMG" || e.textContent === "Bo")'), `${w}px: markup in a name is never parsed`);

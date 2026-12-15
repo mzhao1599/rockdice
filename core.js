@@ -59,20 +59,32 @@ export function checkSet(dice, mode) {
 // two names that read the same (case ignored).
 const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 export const graphemes = s => (seg ? [...seg.segment(s)].map(x => x.segment) : [...s]);
+// Kept on purpose: ZWJ and ZWNJ (emoji families, skin-tone jobs, Persian spelling) and the tag letters of a flag
+// like England/Scotland (a black flag, tag letters, cancel tag). Every other format character (bidi controls,
+// zero-width space, soft hyphen...) goes, and so does a stray tag letter that is not inside a flag.
+const FLAG = '\\u{1F3F4}[\\u{E0020}-\\u{E007E}]+\\u{E007F}';
+const STRIP = new RegExp(`(${FLAG})|(?![\\u200C\\u200D])[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]`, 'gu');
 export function cleanName(s) {
-  return String(s).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/gu, ' ').trim();
+  const t = String(s).normalize('NFC').replace(STRIP, (m, flag) => flag || '').replace(/\s+/gu, ' ').trim().replace(/^[\u200C\u200D ]+|[\u200C\u200D ]+$/gu, '');
+  return /[^\u200C\u200D\s]/u.test(t) ? t : '';
 }
+// Wrap a name so right-to-left text cannot reorder the sentence around it (first-strong isolate, U+2068 ... U+2069).
+export const iso = name => `\u2068${name}\u2069`;
+// What makes two names "the same": compatibility forms (full-width letters), case, joiners, and common look-alikes
+// from Cyrillic and Greek (an "A" that is really Cyrillic).
+const LOOK = { 'а': 'a', 'в': 'b', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p', 'с': 'c', 'т': 't', 'х': 'x', 'у': 'y', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'α': 'a', 'β': 'b', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ο': 'o', 'ρ': 'p', 'τ': 't', 'υ': 'u', 'χ': 'x', 'ζ': 'z', 'η': 'n', 'μ': 'm' };
+export const nameKey = x => [...x.normalize('NFKC').toLowerCase().replace(/ß/g, 'ss').replace(/[\u200C\u200D]/g, '')].map(c => LOOK[c] || c).join('');
 export function splitNames(text) { return String(text).split(/[,;\n\r]+/).map(cleanName).filter(Boolean); }
 export function checkNames(list) {
   const names = list.map(cleanName).filter(Boolean);
   if (names.length < MIN_FRIENDS) return { error: `Type at least ${MIN_FRIENDS} names (you have ${names.length}).` };
   if (names.length > MAX_FRIENDS) return { error: `At most ${MAX_FRIENDS} friends fit one circle (you have ${names.length}).` };
   const long = names.find(x => graphemes(x).length > MAX_NAME);
-  if (long) return { error: `"${graphemes(long).slice(0, MAX_NAME).join('')}…" is too long: keep names to ${MAX_NAME} letters so they fit on the die.` };
+  if (long) return { error: `"${iso(graphemes(long).slice(0, MAX_NAME).join(''))}…" is too long: keep names to ${MAX_NAME} letters so they fit on the die.` };
   const seen = new Map();
   for (const x of names) {
-    const k = x.toLocaleLowerCase();
-    if (seen.has(k)) return { error: `"${x}" is there twice. Add an initial so each die has its own name.` };
+    const k = nameKey(x);
+    if (seen.has(k)) return { error: `"${iso(x)}" is there twice${seen.get(k) === x ? '' : ` (it reads the same as "${iso(seen.get(k))}")`}. Add an initial so each die has its own name.` };
     seen.set(k, x);
   }
   return { names };
@@ -109,5 +121,7 @@ export function decodeHash(hash) {
   const r = checkNames(names);
   if (r.error) return r;
   const mode = MODES.includes(out.m) ? out.m : 'strongest', v = /^\d{1,4}$/.test(out.v || '') ? +out.v : undefined;
+  // a pinned set that does not exist is refused, never silently swapped for another (sets.js only ever grows at the end)
+  if (v !== undefined && v >= variants(mode, r.names.length)) return { error: `This link's dice set (number ${v + 1}) does not exist for ${r.names.length} friends, so it is not shown.` };
   return { names: r.names, mode, variant: v };
 }

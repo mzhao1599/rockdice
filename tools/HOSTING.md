@@ -1,6 +1,6 @@
-# Hosting Mirrorlie
+# Hosting rockdice
 
-Mirrorlie is a static site with no server code and no uploads: drawings, the solid, the files and the clip are all
+rockdice is a static site with no server code and no uploads: names, dice, odds and print pages are all
 made in the browser. `node tools/release.mjs` builds `dist/`. Upload `dist/` as is. `bash tools/deploy.sh` publishes
 to GitHub Pages (repo `mzhao1599/rockdice`, branch `gh-pages`), served at https://maxzhao.us/rockdice/.
 
@@ -31,15 +31,14 @@ not GitHub Pages'.
 
 ## Outside requests
 
-- three.js from `cdn.jsdelivr.net`, pinned to 0.170.0 (see the import map in `index.html`). If it can't load, the
-  3D view says so; drawing and the STL / 3MF downloads still work.
-- mp4-muxer 5.2.2 from `cdn.jsdelivr.net`, loaded only when making the share clip in a browser with WebCodecs H.264.
-  Without it the clip falls back to MediaRecorder (WebM), then to a zip of PNG frames.
+None. The page loads no CDN code, fonts or trackers; everything is in the release folder.
 
 ## Local
 
-- dev: `python3 tools/serve.py 8840` (no-cache on code, the `?v=` import map)
-- release check: `node tools/release.mjs --out /tmp/ml-dist --ledger /tmp/ml-ledger.json && python3 tools/serve.py 8841 /tmp/ml-dist --prod`
+- dev: `python3 tools/serve.py 8850` (no-cache on code, the `?v=` import map)
+- release check: `node tools/release.mjs --out /tmp/rd-dist --ledger /tmp/rd-ledger.json && python3 tools/serve.py 8851 /tmp/rd-dist --prod`
   (a scratch `--ledger` keeps a test build from recording the VERSION in `tools/releases.json`)
-- tests: `node test/fuzz.mjs`, `node test/accuracy.mjs`, `node test/release.mjs`
-- `?og` turns the page into the 1200 x 630 social card, for `og.png` from a headless screenshot.
+- tests: `node test/run.mjs` (all), or one of `test/sets.mjs`, `test/bias.mjs`, `test/fuzz.mjs`, `test/net.mjs`,
+  `test/release.mjs`, `test/browser.mjs` (headless Chrome: 375 and 1280 px, the flows, true-size PDFs for A4 and Letter)
+- sets: `bash tools/search/run.sh <dir>` then `node tools/search/build-sets.mjs <dir>/raw.txt [kill-test dir]` rewrites `sets.js`
+- `?og` turns the page into the 1200 x 630 social card; `node tools/og.mjs` screenshots it into `og.png`.

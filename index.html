@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rockdice: a paper die for each friend, and every die beats the next</title>
+<meta name="description" content="Type 3 to 8 friends' names. Print a paper die for each. Every die beats the next one around the circle, with the exact odds shown. In flips mode, rolling two dice each turns the circle around.">
+<!-- Social card: crawlers don't run JS, so the address is written out. og.png is the page's own ?og view (1200 x 630). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rockdice">
+<meta property="og:title" content="rockdice: every friend's die beats the next one">
+<meta property="og:description" content="Type your friends' names, print a paper die for each. Exact odds; two dice each turns the circle around.">
+<meta property="og:url" content="https://maxzhao.us/rockdice/">
+<meta property="og:image" content="https://maxzhao.us/rockdice/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="rockdice: five friends in a circle, each arrow says who beats whom and how often (2/3 or better), beside a printable paper die net">
+<link rel="canonical" href="https://maxzhao.us/rockdice/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%23c0392b'/%3E%3Ccircle cx='11' cy='11' r='3' fill='%23fff'/%3E%3Ccircle cx='21' cy='21' r='3' fill='%23fff'/%3E%3Ccircle cx='21' cy='11' r='3' fill='%23fff'/%3E%3Ccircle cx='11' cy='21' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rockdice: every friend's die beats the next one">
+<meta name="twitter:description" content="Type your friends' names, print a paper die for each. Exact odds; two dice each turns the circle around.">
+<meta name="twitter:image" content="https://maxzhao.us/rockdice/og.png">
+<style>
+:root { --ink: #17212b; --soft: #56636f; --line: #d5dde4; --bg: #f5f7f9; --card: #fff; --acc: #b03a2e; --acc2: #8e2f25; }
+/* --acc: white text on it 6.0:1; as text on --bg 5.6:1 (WCAG AA) */
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+header { padding: 14px 16px 4px; max-width: 1100px; margin: 0 auto; }
+h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
+h1 span { color: var(--acc); }
+.sub { margin: 2px 0 0; color: var(--soft); font-size: .95rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 12px 20px; max-width: 1100px; margin: 0 auto; }
+@media (min-width: 900px) { main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #setup, #print { grid-column: 1 / -1; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
+.card h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+label.big { display: block; font-weight: 650; margin-bottom: 4px; }
+#names { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px; border: 1px solid #aeb9c3; border-radius: 9px; }
+button, select { font: inherit; font-size: .92rem; font-weight: 600; border-radius: 9px; padding: 8px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; min-height: 40px; }
+select { font-weight: 500; max-width: 100%; }
+button:disabled { opacity: .5; cursor: default; }
+button.go { background: var(--acc); color: #fff; border-color: var(--acc); }
+button.go:active { background: var(--acc2); }
+button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+#status { min-height: 1.4em; margin: 6px 0 0; font-size: .92rem; }
+#status.err { color: #a12a1d; font-weight: 600; }
+.note { color: var(--soft); font-size: .88rem; margin: 6px 0 0; }
+.friends { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 999px; background: #f0f3f6; font-size: .88rem; }
+.chip i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.chip b { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--soft); }
+#ring { display: block; width: 100%; max-width: 420px; margin: 0 auto; height: auto; }
+#edges { list-style: none; padding: 0; margin: 8px 0 0; font-size: .92rem; }
+#edges li { padding: 5px 0; border-top: 1px solid #eef1f4; }
+#edges .seen { color: var(--soft); font-size: .85rem; display: block; }
+.mx { overflow-x: auto; margin-top: 10px; }
+table.matrix { border-collapse: collapse; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.matrix th { font-weight: 650; padding: 3px 4px; max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.matrix td { border: 1px solid #e3e8ec; padding: 3px 4px; text-align: center; min-width: 3.2em; line-height: 1.15; }
+.matrix td small { display: block; color: var(--soft); }
+.matrix td.win { background: #e9f5ec; }
+.matrix td.lose { background: #fbecea; }
+.matrix td.circle { outline: 2.5px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+.matrix td.self { background: #f3f5f7; }
+#arena { display: flex; justify-content: center; gap: 18px; margin: 10px 0; }
+.side { text-align: center; min-width: 0; flex: 1; }
+.side .who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dice { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.die { width: 54px; height: 54px; border-radius: 10px; border: 3px solid; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; background: #fff; font-variant-numeric: tabular-nums; }
+.die.u span { text-decoration: underline; text-underline-offset: 3px; }
+.die.spin { animation: wob .12s linear infinite; }
+@keyframes wob { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } 100% { transform: rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .die.spin { animation: none; } }
+.sum { font-size: .85rem; color: var(--soft); margin-top: 2px; min-height: 1.2em; }
+.vs { align-self: center; font-weight: 800; color: var(--soft); }
+.tally { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: #edf1f4; margin-top: 8px; position: relative; }
+.tally i { display: block; height: 100%; transition: width .1s; }
+.tally .mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+#duelText { font-size: .9rem; margin: 6px 0 0; }
+.print-preview { max-width: 560px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-top: 8px; }
+.print-preview svg { display: block; width: 100%; height: auto; }
+footer { color: var(--soft); font-size: .82rem; padding: 0 16px 24px; max-width: 1100px; margin: 0 auto; }
+footer a { color: inherit; }
+#printArea { display: none; }
+@media print {
+  body { background: #fff; }
+  body > :not(#printArea) { display: none !important; }
+  #printArea { display: block; }
+  .page { break-after: page; overflow: hidden; }
+  .page:last-child { break-after: auto; }
+}
+body.printonly > :not(#printArea) { display: none !important; }
+body.printonly #printArea { display: block; }
+.page svg { display: block; }
+#og { position: fixed; inset: 0; width: 1200px; height: 630px; background: #fff; z-index: 9; }
+</style>
+<style id="pageSize">@page { size: 210mm 297mm; margin: 0; }</style>
+</head>
+<body>
+<header>
+  <h1>rock<span>dice</span></h1>
+  <p class="sub">Type your friends' names and print a paper die for each. Every die beats the next one around the circle.</p>
+</header>
+<main>
+  <section class="card" id="setup">
+    <label class="big" for="names">Friends (3 to 8, commas between names)</label>
+    <input id="names" autocomplete="off" spellcheck="false" maxlength="400" value="Ava, Ben, Cleo, Dev, Eli">
+    <div class="row" style="margin-top:8px">
+      <div class="seg" role="group" aria-label="Mode">
+        <button id="mStrong" aria-pressed="true">Strongest circle</button>
+        <button id="mFlips" aria-pressed="false">Flips with two dice</button>
+      </div>
+      <button id="other" title="Another precomputed set with the same guarantee">Other dice</button>
+      <button id="copy">Copy link</button>
+      <button id="share" hidden>Share</button>
+    </div>
+    <p id="status" role="status"></p>
+    <p class="note" id="modeNote"></p>
+    <div class="friends" id="friends"></div>
+  </section>
+
+  <section class="card" id="circle">
+    <h2>The circle</h2>
+    <div class="row" id="viewRow" hidden>
+      <div class="seg" role="group" aria-label="Dice per friend">
+        <button id="vOne" aria-pressed="true">One die</button>
+        <button id="vTwo" aria-pressed="false">Two dice each</button>
+      </div>
+    </div>
+    <svg id="ring" viewBox="0 0 360 330" role="img" aria-label="Who beats whom around the circle"></svg>
+    <div class="row"><button id="tourney">Play every duel 100 times</button></div>
+    <ul id="edges"></ul>
+    <div class="mx"><table class="matrix" id="matrix" aria-label="Chance the row friend beats the column friend"></table></div>
+    <p class="note">Table: the chance the row's friend beats the column's friend. Outlined squares are the circle. Ties (same number) count for neither side.</p>
+  </section>
+
+  <section class="card" id="duel">
+    <h2>Duel</h2>
+    <div class="row">
+      <select id="pickA" aria-label="First friend"></select>
+      <span class="vs">vs</span>
+      <select id="pickB" aria-label="Second friend"></select>
+    </div>
+    <div id="arena">
+      <div class="side"><div class="who" id="nameA"></div><div class="dice" id="diceA"></div><div class="sum" id="sumA"></div></div>
+      <div class="vs">vs</div>
+      <div class="side"><div class="who" id="nameB"></div><div class="dice" id="diceB"></div><div class="sum" id="sumB"></div></div>
+    </div>
+    <div class="row">
+      <button class="go" id="roll1">Roll</button>
+      <button id="roll100">Roll 100 times</button>
+      <button id="roll1000">Roll 1000 times</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="tally" id="tally" aria-hidden="true"><i id="tA"></i><i id="tT" style="background:#c9d2da"></i><i id="tB"></i><span class="mark" id="mark"></span></div>
+    <p id="duelText"></p>
+  </section>
+
+  <section class="card" id="print">
+    <h2>Print the dice</h2>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Paper">
+        <button id="pA4" aria-pressed="false">A4</button>
+        <button id="pLetter" aria-pressed="true">Letter</button>
+      </div>
+      <button class="go" id="printNets">Print dice nets</button>
+      <button id="printCard">Print numbers card</button>
+    </div>
+    <p class="note">Six dice per page, printed at true size (each face 21 mm). In the print dialog, set Scale to 100% ("Actual size", not "Fit to page") and pick the paper you really have. Check the 50 mm bar with a ruler. Cut the solid lines, fold the dashed ones, glue the grey tabs. Have blank dice? The numbers card lists every friend's six faces. Paper dice roll a little unevenly. With each face up to 3% more or less likely, the one-die circle provably still holds; the two-dice flip held in every one of 2000 computer trials per set (a model, not a real folded die).</p>
+    <div class="print-preview" id="preview"></div>
+  </section>
+</main>
+<footer>The idea is non-transitive dice (Efron's dice, and James Grime's dice that flip when you roll two). Each set here was found by a computer search and is checked with exact fractions in your browser before it is shown. Code: <a href="https://github.com/mzhao1599/rockdice">github.com/mzhao1599/rockdice</a></footer>
+<div id="printArea"></div>
+<script>
+// Versioned module URLs: bump VERSION on every deploy. Every module in MODULES loads as name.js?v=VERSION through
+// the import map, so a page never mixes files from two deploys. tools/release.mjs sets RELEASE = true in
+// dist/index.html: a release keeps every file under r/<VERSION>/, so relative imports stay inside one deploy by path.
+const VERSION = '2026-12-14.2';
+const RELEASE = true;
+const MODULES = ['app', 'core', 'sets', 'net', 'draw', 'duel', 'config'];
+function oops(err) {
+  console.error('rockdice:', err);
+  const s = document.getElementById('status'), text = String(err && (err.message || err));
+  if (!s) return;
+  s.className = 'err';
+  s.textContent = /does not provide an export|import not found|binding name|dynamically imported module|Importing a module script failed|could not load/i.test(text)
+    ? 'The page was just updated, or a file failed to load. Reload the page.' : 'Something went wrong (details in the browser console). Reload the page if it stops working.';
+}
+addEventListener('error', e => oops(e.error || e.message));
+addEventListener('unhandledrejection', e => oops(e.reason));
+const map = { imports: {} };
+if (!RELEASE) for (const m of MODULES) map.imports[`./${m}.js`] = `./${m}.js?v=${VERSION}`;
+document.head.append(Object.assign(document.createElement('script'), { type: 'importmap', textContent: JSON.stringify(map) }));
+document.body.append(Object.assign(document.createElement('script'), { type: 'module', src: RELEASE ? `./r/${VERSION}/app.js` : `./app.js?v=${VERSION}`, onerror: () => oops(new Error('app.js could not load')) }));
+</script>
+</body>
+</html>

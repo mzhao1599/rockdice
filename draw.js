@@ -1,7 +1,7 @@
 // Drawing: net shapes to SVG (every name goes in as a text node, never as markup), the print pages, the numbers
 // card and the circle diagram.
 import { pages, scaleBar, PAPERS, MARGIN } from './net.js';
-import { graphemes, UNDERLINE, frac } from './core.js';
+import { graphemes, UNDERLINE, frac, iso } from './core.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 export function el(tag, attrs = {}, text) {
@@ -46,7 +46,7 @@ export function pageSVG(paper, shapes) {
 
 export const caption = game => (f, i) => {
   const next = game.friends[(i + 1) % game.friends.length].name;
-  return game.mode === 'flips' ? `${f.name}: beats ${next} (one die each)` : `${f.name}: beats ${next}`;
+  return game.mode === 'flips' ? `${iso(f.name)}: beats ${iso(next)} (one die each)` : `${iso(f.name)}: beats ${iso(next)}`;
 };
 export function netPages(game, paperKey) {
   const cap = caption(game);
@@ -60,7 +60,8 @@ export function cardShapes(game, paperKey) {
   let y = MARGIN + 22;
   const say = (text, size = 3.2, weight = 400) => { out.push({ t: 'text', x, y, text, size, anchor: 'start', fill: '#111', weight }); y += size * 1.7; };
   say('How to play', 4.4, 700);
-  say('Two friends each roll their own die. The higher number wins. The same number is a tie: it counts for neither side (roll again if you want a winner).');
+  say('Two friends each roll their own die. The higher number wins.');
+  say('The same number is a tie: it counts for neither side (roll again if you want a winner).');
   say('Around the circle, every friend beats the next one more often than not (row "beats" below).');
   if (game.mode === 'flips') say('Flip: roll your die twice and add the two numbers. Now the circle runs backwards: the next friend beats you.');
   y += 4;

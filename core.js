@@ -121,6 +121,8 @@ export function decodeHash(hash) {
   const r = checkNames(names);
   if (r.error) return r;
   const mode = MODES.includes(out.m) ? out.m : 'strongest', v = /^\d{1,4}$/.test(out.v || '') ? +out.v : undefined;
+  if (out.m !== undefined && !MODES.includes(out.m)) return { error: `This link's mode ("${out.m.slice(0, 12)}") is not one of ${MODES.join(', ')}, so it is not shown.` };
+  if (out.v !== undefined && v === undefined) return { error: `This link's dice set number ("${out.v.slice(0, 12)}") is not a number, so it is not shown.` };
   // a pinned set that does not exist is refused, never silently swapped for another (sets.js only ever grows at the end)
   if (v !== undefined && v >= variants(mode, r.names.length)) return { error: `This link's dice set (number ${v + 1}) does not exist for ${r.names.length} friends, so it is not shown.` };
   return { names: r.names, mode, variant: v };

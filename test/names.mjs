@@ -14,7 +14,7 @@ ok(cleanName('‍‌') === '' && cleanName('‍ab‍') === 'ab', 'a name of only
 for (const [a, b] of [['Ann', 'Ａｎｎ'], ['Ann', 'Аnn'], ['Ann', 'ANN'], ['Straße', 'STRASSE'], ['Ann', 'Ann‍']])
   ok(checkNames([a, b, 'Zed']).error?.includes('twice'), `"${a}" and "${b}" read the same: refused`);
 ok(!checkNames(['Ann', 'Anna', 'Zed']).error, 'Ann and Anna are different');
-for (const h of ['#p=a,b,c&v=7', '#p=a,b,c&m=flips&v=9999', '#p=a,b,c&m=flips&v=99']) ok(decodeHash(h).error?.includes('does not exist'), `${h}: out-of-range set refused`);
+for (const h of ['#p=a,b,c&v=99999', '#p=a,b,c&v=-1', '#p=a,b,c&m=FLIPS', '#p=a,b,c&v=NaN', '#p=a,b,c&v=7', '#p=a,b,c&m=flips&v=9999', '#p=a,b,c&m=flips&v=99']) ok(/does not exist|not a number|is not one of/.test(decodeHash(h).error), `${h}: out-of-range or unusable set number refused`);
 const last = decodeHash('#p=a,b,c&v=5');
 ok(!last.error && last.variant === 5 && decodeHash(encodeHash({ names: ['a', 'b', 'c'], mode: 'strongest', variant: 5 })).variant === 5, 'the last set is still reachable and round-trips');
 ok(iso('אבי') === '⁨אבי⁩', 'names in sentences are wrapped in first-strong isolates');

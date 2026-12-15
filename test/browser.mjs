@@ -133,6 +133,13 @@ try {
     const limit = sheet === 'nets' ? 21 : 44;
     ok(widths.length >= 4 && Math.max(...widths) <= limit, `${sheet}: widest name ${Math.max(...widths).toFixed(1)} mm fits ${limit} mm (${widths.length} labels)`);
   }
+  // every line of the numbers card ends inside the right margin on both papers (the tie line is long)
+  for (const paper of ['a4', 'letter']) {
+    await page.go('about:blank'); await page.go(`${srv.url}?print=${paper}&sheet=card#p=Ann,Bo,Cy&m=flips&v=0`);
+    await page.until('window.rockdice && window.rockdice.printReady');
+    const over = await page.eval(`(() => { const svg = document.querySelector('#printArea svg'), W = svg.viewBox.baseVal.width, out = []; for (const t of svg.querySelectorAll('text')) { const b = t.getBBox(); if (b.x + b.width > W - 10 + 0.01) out.push(t.textContent.slice(0, 30) + ' ends at ' + (b.x + b.width).toFixed(1) + ' of ' + (W - 10)); } return out; })()`);
+    ok(over.length === 0, `${paper} card: every text line ends inside the 10 mm margin (${over})`);
+  }
 
   // true-size PDFs: page size from the PDF; the 50 mm bar measured on the page rendered at 96 px per inch
   for (const [paper, wpt, hpt] of [['a4', 595.28, 841.89], ['letter', 612, 792]]) for (const sheet of ['nets', 'card']) {

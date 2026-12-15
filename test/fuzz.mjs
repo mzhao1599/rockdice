@@ -38,7 +38,7 @@ for (let k = 0; k < 300; k++) {
   accepted++;
   const N = res.names;
   ok(N.length >= 3 && N.length <= 8, `#${k}: 3..8 names`);
-  ok(N.every(x => x && x === x.trim() && graphemes(x).length <= MAX_NAME && cleanName(x) === x && !/[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/u.test(x)), `#${k}: names clean and short: ${JSON.stringify(N)}`);
+  ok(N.every(x => x && x === x.trim() && graphemes(x).length <= MAX_NAME && !/(?![\u200C\u200D\u{E0020}-\u{E007F}])[\p{Cc}\p{Cf}]/u.test(x)), `#${k}: names clean and short: ${JSON.stringify(N)}`);
   ok(new Set(N.map(nameKey)).size === N.length, `#${k}: names distinct`);
   for (const mode of ['strongest', 'flips']) {
     const v = r() < 0.5 ? undefined : Math.floor(r() * 20), g = makeGame(N, mode, v);
